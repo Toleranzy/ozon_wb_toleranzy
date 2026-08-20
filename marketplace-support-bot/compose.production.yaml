@@ -1,0 +1,103 @@
+name: marketplace-support-bot-production
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: marketbot
+      POSTGRES_USER: marketbot
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.production}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U marketbot -d marketbot"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - marketbot-postgres:/var/lib/postgresql/data
+      - ./backups:/backups
+    restart: unless-stopped
+
+  preflight-ozon:
+    build: .
+    env_file: .env.production
+    command: ["python", "-m", "marketbot.preflight"]
+    restart: "no"
+
+  preflight-wildberries:
+    build: .
+    env_file: .env.production
+    environment:
+      INBOX_MODE: wildberries
+    command: ["python", "-m", "marketbot.preflight"]
+    restart: "no"
+
+  migrate:
+    build: .
+    env_file: .env.production
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      db:
+        condition: service_healthy
+      preflight-ozon:
+        condition: service_completed_successfully
+      preflight-wildberries:
+        condition: service_completed_successfully
+    restart: "no"
+
+  api:
+    build: .
+    env_file: .env.production
+    command: ["uvicorn", "marketbot.api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 20
+    ports:
+      - "127.0.0.1:8000:8000"
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+
+  worker-ozon:
+    build: .
+    env_file: .env.production
+    environment:
+      INBOX_MODE: ozon
+    command: ["python", "-m", "marketbot.worker"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+
+  worker-wildberries:
+    build: .
+    env_file: .env.production
+    environment:
+      INBOX_MODE: wildberries
+    command: ["python", "-m", "marketbot.worker"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+
+  telegram-worker:
+    build: .
+    env_file: .env.production
+    command: ["python", "-m", "marketbot.telegram_worker"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  marketbot-postgres:
