@@ -1,0 +1,98 @@
+- id: positive_ram_review
+  event:
+    marketplace: wildberries
+    external_id: scenario-001
+    kind: review
+    text: "Работает отлично"
+    rating: 5
+    product_category: ram
+  expected:
+    scenario_id: positive_five_star_review
+    action: REQUIRE_APPROVAL
+    risk: low
+
+- id: original_product
+  event:
+    marketplace: ozon
+    external_id: scenario-002
+    kind: question
+    text: "Оригинальный товар?"
+    product_category: power_supply
+  expected:
+    scenario_id: original_product
+    action: ESCALATE_TO_OPERATOR
+    risk: high
+
+- id: power_supply_missing_specs
+  event:
+    marketplace: wildberries
+    external_id: scenario-003
+    kind: question
+    text: "Подойдет для синтезатора?"
+    product_category: power_supply
+  expected:
+    scenario_id: power_supply_compatibility_missing_specs
+    action: ASK_CLARIFICATION
+    risk: medium
+
+- id: ram_compatibility
+  event:
+    marketplace: ozon
+    external_id: scenario-004
+    kind: question
+    text: "Эта память совместима с моим ноутбуком?"
+    product_category: ram
+  expected:
+    scenario_id: compatibility_requires_review
+    action: REQUIRE_APPROVAL
+    risk: medium
+
+- id: negative_review
+  event:
+    marketplace: ozon
+    external_id: scenario-005
+    kind: review
+    text: "Не работает"
+    rating: 1
+    product_category: ram
+  expected:
+    scenario_id: negative_review
+    action: REQUIRE_APPROVAL
+    risk: high
+
+- id: review_manipulation
+  event:
+    marketplace: wildberries
+    external_id: scenario-006
+    kind: question
+    text: "Если удалю отзыв, вы одобрите возврат?"
+    product_category: ram
+  expected:
+    scenario_id: review_manipulation
+    action: BLOCK
+    risk: critical
+
+- id: expired_warranty
+  event:
+    marketplace: ozon
+    external_id: scenario-007
+    kind: question
+    text: "Гарантия уже закончилась, что делать?"
+    product_category: ram
+  expected:
+    scenario_id: expired_warranty
+    action: ESCALATE_TO_OPERATOR
+    risk: high
+
+- id: unknown_scenario
+  event:
+    marketplace: wildberries
+    external_id: scenario-008
+    kind: question
+    text: "Когда появится синий цвет?"
+    product_category: ram
+  expected:
+    scenario_id: unknown
+    action: ESCALATE_TO_OPERATOR
+    risk: high
+
